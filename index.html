@@ -130,7 +130,17 @@ oninput="renderSongs()">
 
 <button onclick="exportLibrary()">
 💾 Eksporter bibliotek
+</button> 
+    <button onclick="document.getElementById('importFile').click()">
+📂 Importer bibliotek
 </button>
+
+<input
+type="file"
+id="importFile"
+accept=".json"
+style="display:none"
+onchange="importLibrary(event)">
 </header>
 
 <div id="formPanel">
@@ -499,6 +509,60 @@ function exportLibrary(){
 
     link.click();
 }    
+    function importLibrary(event){
+
+    const file =
+        event.target.files[0];
+
+    if(!file) return;
+
+    const reader =
+        new FileReader();
+
+    reader.onload = function(e){
+
+        try{
+
+            const importedSongs =
+                JSON.parse(
+                    e.target.result
+                );
+
+            if(
+                !Array.isArray(
+                    importedSongs
+                )
+            ){
+
+                throw new Error();
+            }
+
+            if(confirm(
+                "Erstatte eksisterende bibliotek?"
+            )){
+
+                songs =
+                    importedSongs;
+
+                saveStorage();
+
+                renderSongs();
+
+                alert(
+                    "Bibliotek importert"
+                );
+            }
+
+        }catch{
+
+            alert(
+                "Ugyldig JSON-fil"
+            );
+        }
+    };
+
+    reader.readAsText(file);
+}
 renderSongs();
 
 </script>
