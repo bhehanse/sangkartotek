@@ -509,7 +509,7 @@ function exportLibrary(){
 
     link.click();
 }    
-    function importLibrary(event){
+   function importLibrary(event){
 
     const file =
         event.target.files[0];
@@ -537,31 +537,60 @@ function exportLibrary(){
                 throw new Error();
             }
 
-            if(confirm(
-                "Erstatte eksisterende bibliotek?"
-            )){
-
-                songs =
-                    importedSongs;
-
-                saveStorage();
-
-                renderSongs();
-
-                alert(
-                    "Bibliotek importert"
+            const replaceLibrary =
+                confirm(
+                    "Trykk OK for å erstatte biblioteket.\n\nTrykk Avbryt for å slå sammen bibliotekene."
                 );
+
+            if(replaceLibrary){
+
+                songs = importedSongs;
+
+            } else {
+
+                importedSongs.forEach(function(newSong){
+
+                    const exists = songs.some(function(existingSong){
+
+                        return (
+                            existingSong.title &&
+                            newSong.title &&
+                            existingSong.title.toLowerCase().trim() ===
+                            newSong.title.toLowerCase().trim()
+                        );
+
+                    });
+
+                    if(!exists){
+
+                        songs.push(newSong);
+
+                    }
+
+                });
+
             }
+
+            saveStorage();
+
+            renderSongs();
+
+            alert(
+                "Bibliotek importert"
+            );
 
         }catch{
 
             alert(
                 "Ugyldig JSON-fil"
             );
+
         }
+
     };
 
     reader.readAsText(file);
+
 }
 renderSongs();
 
