@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sangkartotek</title>
+
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#000000">
+
+<style>
+body{
+    margin:0;
+    font-family:Arial,sans-serif;
+    background:#000;
+    color:#fff;
+}
+
+header{
+    padding:20px;
+}
+
+h1{
+    margin:0 0 15px 0;
+}
+
+input, textarea{
+    width:100%;
+    box-sizing:border-box;
+    padding:12px;
+    margin:6px 0;
+    border-radius:8px;
+    border:1px solid #444;
+    background:#222;
+    color:white;
+}
+
+button{
+    padding:10px 16px;
+    border:none;
+    border-radius:8px;
+    background:#333;
+    color:white;
+    cursor:pointer;
+    margin-right:5px;
+    margin-top:5px;
+}
+
+button:hover{
+    background:#555;
+}
+
+#songList{
+    padding:20px;
+}
+
+.song{
+    background:#1a1a1a;
+    padding:15px;
+    border-radius:8px;
+    margin-bottom:8px;
+    display:flex;
+    justify-content:space-between;
+    cursor:pointer;
+}
+
+.song:hover{
+    background:#282828;
+}
+
+.key{
+    color:#7fd0ff;
+    font-weight:bold;
+}
+
+#formPanel{
+    display:none;
+    padding:20px;
+    background:#111;
+}
+
+#viewer{
+    display:none;
+    position:fixed;
+    inset:0;
+    background:#000;
+    overflow:auto;
+}
+
+#viewerHeader{
+    position:sticky;
+    top:0;
+    background:#000;
+    padding:10px;
+    border-bottom:1px solid #333;
+}
+
+#lyrics{
+    white-space:pre-wrap;
+    line-height:1.7;
+    font-size:30px;
+    padding:20px;
+}
+.stage-mode #viewerHeader{
+    opacity:0;
+}
+
+#viewerHeader{
+    transition:opacity .5s;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+
+<h1>Sangtekster</h1>
+
+<input
+id="search"
+placeholder="Søk..."
+oninput="renderSongs()">
+
+<br>
+
+<button onclick="showForm()">
+➕ Ny sang
+</button>
+
+</header>
+
+<div id="formPanel">
+
+<h2>Ny sang</h2>
+
+<input id="title" placeholder="Tittel">
+
+<input id="toneart" placeholder="Toneart">
+
+<textarea
+id="lyricsInput"
+rows="12"
+placeholder="Lim inn sangtekst">
+</textarea>
+
+<button onclick="saveSong()">
+Lagre
+</button>
+
+<button onclick="hideForm()">
+Avbryt
+</button>
+
+</div>
+
+<div id="songList"></div>
+
+<div id="viewer">
+
+<div id="viewerHeader">
+
+<button onclick="closeSong()">← Tilbake</button>
+
+<button onclick="fontDown()">A-</button>
+
+<button onclick="fontUp()">A+</button>
+
+<button onclick="toggleStageMode()">🎤 Scene</button>
+
+<button onclick="editSong()">✏ Rediger</button>
+
+<button onclick="deleteSong()">🗑 Slett</button>
+
+</div>
+
+<h1 id="songTitle" style="padding:20px 20px 0"></h1>
+
+<h3 id="songKey" style="padding:0 20px"></h3>
+
+<div id="lyrics"></div>
+
+</div>
+
+<script>
+
+let fontSize = 30;
+let currentSongId = null;
+
+let songs =
+JSON.parse(
+localStorage.getItem("sangkartotek")
+) || [];
+
+function saveStorage(){
+
+    localStorage.setItem(
+        "sangkartotek",
+        JSON.stringify(songs)
+    );
+}
+
+function showForm(){
+
+    document.getElementById("formPanel")
+    .style.display = "block";
+}
+
+function hideForm(){
+
+    document.getElementById("formPanel")
+    .style.display = "none";
+}
+
+function saveSong(){
+
+    const title =
+        document.getElementById("title")
+        .value.trim();
+
+    if(!title){
+
+        alert("Skriv inn tittel");
+        return;
+    }
+
+    const song = {
+
+        id: Date.now(),
+
+        title: title,
+
+        key:
+        document.getElementById("toneart")
+        .value.trim(),
+
+        lyrics:
+        document.getElementById("lyricsInput")
+        .value
+    };
+
+    songs.push(song);
+
+    saveStorage();
+
+    document.getElementById("title")
+    .value = "";
+
+    document.getElementById("toneart")
+    .value = "";
+
+    document.getElementById("lyricsInput")
+    .value = "";
+
+    hideForm();
+
+    renderSongs();
+
+    alert("Sang lagret");
+}
+
+function renderSongs(){
+
+    const search =
+        document
+        .getElementById("search")
+        .value
+        .toLowerCase();
+
+    const list =
+        document.getElementById("songList");
+
+    list.innerHTML = "";
+
+    songs
+    .sort((a,b)=>
+        a.title.localeCompare(b.title)
+    )
+    .filter(song =>
+        song.title
+        .toLowerCase()
+        .includes(search)
+    )
+    .forEach(song => {
+
+        const div =
+        document.createElement("div");
+
+        div.className = "song";
+
+        div.innerHTML = `
+            <span>${song.title}</span>
+            <span class="key">${song.key || ""}</span>
+        `;
+
+        div.onclick = function(){
+
+            openSong(song.id);
+        };
+
+        list.appendChild(div);
+    });
+}
+
+function openSong(id){
+
+    currentSongId = id;
+
+    const song =
+        songs.find(
+            s => s.id === id
+        );
+
+    if(!song) return;
+
+    document.getElementById("songTitle")
+    .innerText = song.title;
+
+    document.getElementById("songKey")
+    .innerText =
+        "Toneart: " +
+        (song.key || "-");
+
+    document.getElementById("lyrics")
+    .innerText =
+        song.lyrics;
+
+    document.getElementById("viewer")
+    .style.display = "block";
+}
+
+function closeSong(){
+
+    document.getElementById("viewer")
+    .style.display = "none";
+}
+
+function fontUp(){
+
+    fontSize += 2;
+
+    document.getElementById("lyrics")
+    .style.fontSize =
+    fontSize + "px";
+}
+
+function fontDown(){
+
+    fontSize -= 2;
+
+    if(fontSize < 16)
+        fontSize = 16;
+
+    document.getElementById("lyrics")
+    .style.fontSize =
+    fontSize + "px";
+}
+function editSong(){
+
+    const song =
+        songs.find(
+            s => s.id === currentSongId
+        );
+
+    if(!song) return;
+
+    document.getElementById("title").value =
+        song.title;
+
+    document.getElementById("toneart").value =
+        song.key;
+
+    document.getElementById("lyricsInput").value =
+        song.lyrics;
+
+    songs =
+        songs.filter(
+            s => s.id !== currentSongId
+        );
+
+    saveStorage();
+
+    closeSong();
+
+    showForm();
+}
+
+function deleteSong(){
+
+    const song =
+        songs.find(
+            s => s.id === currentSongId
+        );
+
+    if(!song) return;
+
+    if(confirm("Slette " + song.title + "?")){
+
+        songs =
+            songs.filter(
+                s => s.id !== currentSongId
+            );
+
+
+        saveStorage();
+
+renderSongs();
+
+        closeSong();
+
+        alert("Sangen er slettet");
+    }
+}
+let stageMode = false;
+let hideTimer = null;
+
+function toggleStageMode(){
+
+    stageMode = !stageMode;
+
+    const viewer =
+        document.getElementById("viewer");
+
+    const header =
+        document.getElementById("viewerHeader");
+
+    if(stageMode){
+
+        viewer.classList.add("stage-mode");
+
+        showToolbar();
+
+        alert("Scene-modus aktivert");
+
+    } else {
+
+        viewer.classList.remove("stage-mode");
+
+        header.style.opacity = "1";
+
+        alert("Scene-modus avsluttet");
+    }
+}
+
+function showToolbar(){
+
+    clearTimeout(hideTimer);
+
+    document.getElementById("viewerHeader")
+    .style.opacity = "1";
+
+    hideTimer = setTimeout(function(){
+
+        if(stageMode){
+
+            document.getElementById("viewerHeader")
+            .style.opacity = "0";
+        }
+
+    },5000);
+}
+
+document
+.getElementById("viewer")
+.addEventListener("click",function(){
+
+    if(!stageMode) return;
+
+    showToolbar();
+});
+renderSongs();
+
+</script>
+
+</body>
+</html>
