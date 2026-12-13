@@ -127,9 +127,6 @@ oninput="renderSongs()">
 <button id="exportButton" onclick="exportLibrary()" disabled>
 💾 Eksporter bibliotek
 </button> 
-<button onclick="exportLegacyLibrary()">
-📥 Hent ut tidligere lokalt bibliotek
-</button>
 </header>
 
 <div id="songList"></div>
@@ -356,28 +353,6 @@ document
 function exportLibrary(){
 
     downloadLibrary(songs);
-}
-
-function exportLegacyLibrary(){
-
-    try{
-
-        const legacySongs =
-            JSON.parse(localStorage.getItem("sangkartotek") || "[]");
-
-        if(!Array.isArray(legacySongs) || legacySongs.length === 0){
-            alert("Fant ingen tidligere lokalt lagrede sanger.");
-            return;
-        }
-
-        downloadLibrary(legacySongs);
-        alert("Filen er lastet ned. Last den opp som songs.json i GitHub-repoet.");
-
-    }catch(error){
-
-        console.error("Kunne ikke hente tidligere lokalt bibliotek:", error);
-        alert("Kunne ikke lese tidligere lokalt bibliotek.");
-    }
 }
 
 function downloadLibrary(library){
