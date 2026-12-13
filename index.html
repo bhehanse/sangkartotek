@@ -124,9 +124,6 @@ oninput="renderSongs()">
 
 <p id="libraryStatus">Henter sangbibliotek fra GitHub …</p>
 
-<button id="exportButton" onclick="exportLibrary()" disabled>
-💾 Eksporter bibliotek
-</button> 
 </header>
 
 <div id="songList"></div>
@@ -236,10 +233,7 @@ async function loadSongs(){
 
         songs = loadedSongs;
         renderSongs();
-        document.getElementById("exportButton").disabled = false;
-        status.innerText =
-            songs.length +
-            " sanger lastet fra GitHub. Endre songs.json i repoet for å oppdatere biblioteket.";
+        status.remove();
 
     }catch(error){
 
@@ -350,29 +344,6 @@ document
 
     showToolbar();
 });
-function exportLibrary(){
-
-    downloadLibrary(songs);
-}
-
-function downloadLibrary(library){
-
-    const blob =
-        new Blob(
-            [JSON.stringify(library, null, 2)],
-            { type:"application/json" }
-        );
-
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-
-    link.href = url;
-    link.download = "songs.json";
-    link.click();
-
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
 loadSongs();
 
 if ("serviceWorker" in navigator) {
