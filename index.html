@@ -112,6 +112,39 @@ button:hover{
 #viewerHeader{
     transition:opacity .5s;
 }
+
+@media print{
+    body{
+        background:#fff;
+        color:#000;
+    }
+
+    body > header,
+    #songList,
+    #viewerHeader{
+        display:none !important;
+    }
+
+    #viewer{
+        display:block !important;
+        position:static;
+        overflow:visible;
+        background:#fff;
+        color:#000;
+    }
+
+    #songTitle,
+    #songKey,
+    #lyrics,
+    #lyrics strong{
+        color:#000;
+    }
+
+    #lyrics{
+        font-size:16pt !important;
+        line-height:1.5;
+    }
+}
 </style>
 </head>
 
@@ -140,6 +173,8 @@ oninput="renderSongs()">
 <div id="viewerHeader">
 
 <button onclick="closeSong()">← Tilbake</button>
+
+<button onclick="printSong()">Skriv ut / PDF</button>
 
 <button onclick="fontDown()">A-</button>
 
@@ -299,6 +334,11 @@ function closeSong(){
 
     document.getElementById("viewer")
     .style.display = "none";
+}
+
+function printSong(){
+
+    window.print();
 }
 
 function fontUp(){
